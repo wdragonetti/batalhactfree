@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTC e chuva em SP</title>
+<meta name="claude:search" content="Widget com gráfico de candles de 15 minutos do Bitcoin em dólar nas últimas 24 horas, com variação de 15 min, 1 h e 24 h, e a chance de chuva hora a hora em São Paulo nas próximas 12 horas. Painel compacto verde escuro, estilo ticker de cotação com previsão do tempo.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1412;--card:#00463c;--card2:#06302a;--ink:#f2f7f0;--mute:#a9c3bb;--line:#1d5a50;--up:#e6f5c8;--down:#ff6f59;--rain:#7cc6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px;display:grid;gap:14px}
+section{background:var(--card);border-radius:18px;padding:18px}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.05}
+h2{font-size:15px;font-weight:600;color:var(--mute)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.price{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;font-size:clamp(34px,8vw,48px);margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.chg{font-weight:600;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.stats div{background:var(--card2);border-radius:10px;padding:8px 10px}
+.stats b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.stats span,.small{font-size:13px;color:var(--mute)}
+#chart{width:100%;height:240px;display:block;margin-top:12px;touch-action:none}
+#tip{min-height:20px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rainnow{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.big{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;font-size:clamp(34px,8vw,48px);color:var(--rain)}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:120px;margin-top:14px}
+.bar{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
+.bar i{display:block;background:var(--rain);border-radius:4px 4px 0 0;min-height:2px}
+.bar s{text-decoration:none;font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+.hours{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;font-size:13px;color:var(--mute);text-align:center;margin-top:4px}
+.err{color:var(--down);font-size:13px}
+button{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:2px solid var(--up);outline-offset:2px}
+footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.bars,.hours{grid-template-columns:repeat(6,minmax(0,1fr))}.bar:nth-child(n+7),.hours span:nth-child(n+7){display:none}}
+</style>
+</head>
+<body>
+<main>
+  <section id="btc">
+    <div class="top"><h1 style="font-size:20px">Bitcoin · BTC/USD · 15 min</h1><span class="small" id="src">carregando…</span></div>
+    <div class="price" id="price">—</div>
+    <div><span class="chg" id="chg15">—</span> <span class="small">no candle atual</span></div>
+    <div class="stats">
+      <div><span>1 hora</span><b id="c1h">—</b></div>
+      <div><span>24 horas</span><b id="c24">—</b></div>
+      <div><span>Máx. 24h</span><b id="hi">—</b></div>
+      <div><span>Mín. 24h</span><b id="lo">—</b></div>
+    </div>
+    <svg id="chart" role="img" aria-label="Gráfico de candles de 15 minutos do Bitcoin nas últimas 24 horas"></svg>
+    <div id="tip">Passe o dedo ou o mouse no gráfico para ver cada candle.</div>
+    <div class="err" id="btcErr"></div>
+  </section>
+
+  <section id="wx">
+    <div class="top"><h2>Chuva em São Paulo</h2><span class="small" id="wxTime">carregando…</span></div>
+    <div class="rainnow">
+      <div><div class="big" id="pNow">—</div><span class="small">chance de chuva nesta hora</span></div>
+      <div><b id="tNow" style="font-size:22px">—</b><br><span class="small" id="cond">—</span></div>
+      <div><b id="mm12" style="font-size:22px">—</b><br><span class="small">previstos nas próximas 12h</span></div>
+    </div>
+    <div class="bars" id="bars"></div>
+    <div class="hours" id="hours"></div>
+    <div class="err" id="wxErr"></div>
+  </section>
+
+  <footer>
+    <span class="small">Fontes: Coinbase (BTC-USD), Binance como reserva (BTC-USDT); previsão Open-Meteo. Atualiza BTC a cada 20 s e chuva a cada 15 min.</span>
+    <button id="refresh" type="button">Atualizar agora</button>
+  </footer>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const TZ = 'America/Sao_Paulo';
+const usd = n => n.toLocaleString('en-US', {style:'currency', currency:'USD', maximumFractionDigits: 2});
+const pct = (a, b) => (a - b) / b * 100;
+const fmtPct = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+const hhmm = t => new Date(t).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit', timeZone: TZ});
+const setChg = (el, v) => { el.textContent = fmtPct(v); el.className = (el.className.includes('chg') ? 'chg ' : '') + (v >= 0 ? 'up' : 'down'); };
+
+let candles = []; // {t, o, h, l, c} oldest first, t in ms
+
+async function getJSON(url) {
+  const r = await fetch(url, {cache: 'no-store'});
+  if (!r.ok) throw new Error(r.status + ' ' + url.split('/')[2]);
+  return r.json();
+}
+
+async function loadCoinbase() {
+  const d = await getJSON('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900');
+  // [time, low, high, open, close, volume], newest first
+  return d.slice(0, 96).reverse().map(k => ({t: k[0] * 1000, l: +k[1], h: +k[2], o: +k[3], c: +k[4]}));
+}
+async function loadBinance() {
+  const d = await getJSON('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=96');
+  return d.map(k => ({t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4]}));
+}
+
+async function loadBTC() {
+  try {
+    try { candles = await loadCoinbase(); $('src').textContent = 'Coinbase · BTC-USD'; }
+    catch (e) { candles = await loadBinance(); $('src').textContent = 'Binance · BTC-USDT (≈ USD)'; }
+    $('btcErr').textContent = '';
+    renderBTC();
+  } catch (e) {
+    $('btcErr').textContent = 'Não consegui buscar o preço (' + e.message + '). Tento de novo em 20 s.';
+  }
+}
+
+function renderBTC() {
+  if (!candles.length) return;
+  const last = candles[candles.length - 1];
+  $('price').textContent = usd(last.c);
+  setChg($('chg15'), pct(last.c, last.o));
+  const h1 = candles[Math.max(0, candles.length - 5)];
+  setChg($('c1h'), pct(last.c, h1.c));
+  setChg($('c24'), pct(last.c, candles[0].o));
+  $('hi').textContent = usd(Math.max(...candles.map(k => k.h)));
+  $('lo').textContent = usd(Math.min(...candles.map(k => k.l)));
+  draw();
+}
+
+const svg = $('chart');
+function draw() {
+  if (!candles.length) return;
+  const W = svg.clientWidth, H = svg.clientHeight, padR = 62, padB = 20, padT = 6;
+  const hi = Math.max(...candles.map(k => k.h)), lo = Math.min(...candles.map(k => k.l));
+  const y = v => padT + (hi - v) / (hi - lo || 1) * (H - padT - padB);
+  const n = candles.length, step = (W - padR) / n, bw = Math.max(1, step * 0.62);
+  let s = '';
+  for (let i = 0; i < 4; i++) {
+    const v = lo + (hi - lo) * i / 3, yy = y(v);
+    s += `<line x1="0" x2="${W - padR}" y1="${yy}" y2="${yy}" stroke="#1d5a50" stroke-width="1"/>`;
+    s += `<text x="${W - padR + 6}" y="${yy + 4}" fill="#a9c3bb" font-size="12">${Math.round(v).toLocaleString('en-US')}</text>`;
+  }
+  candles.forEach((k, i) => {
+    const x = i * step + step / 2, col = k.c >= k.o ? '#e6f5c8' : '#ff6f59';
+    const top = y(Math.max(k.o, k.c)), bh = Math.max(1, Math.abs(y(k.o) - y(k.c)));
+    s += `<line x1="${x}" x2="${x}" y1="${y(k.h)}" y2="${y(k.l)}" stroke="${col}" stroke-width="1"/>`;
+    s += `<rect x="${x - bw / 2}" y="${top}" width="${bw}" height="${bh}" fill="${col}"/>`;
+    if (i % 16 === 8) s += `<text x="${x}" y="${H - 4}" fill="#a9c3bb" font-size="12" text-anchor="middle">${hhmm(k.t)}</text>`;
+  });
+  const ly = y(candles[n - 1].c);
+  s += `<line x1="0" x2="${W - padR}" y1="${ly}" y2="${ly}" stroke="#e6f5c8" stroke-dasharray="3 3" opacity=".6"/>`;
+  s += `<line id="cross" x1="0" x2="0" y1="${padT}" y2="${H - padB}" stroke="#f2f7f0" opacity="0" />`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+  svg._step = step;
+}
+const chartRO = new ResizeObserver(draw);
+chartRO.observe(svg);
+
+function hover(ev) {
+  if (!candles.length || !svg._step) return;
+  const r = svg.getBoundingClientRect();
+  const i = Math.min(candles.length - 1, Math.max(0, Math.floor((ev.clientX - r.left) / svg._step)));
+  const k = candles[i], cross = document.getElementById('cross');
+  if (cross) { const x = i * svg._step + svg._step / 2; cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('opacity', '.35'); }
+  $('tip').textContent = `${hhmm(k.t)} · A ${usd(k.o)} · M ${usd(k.h)} · m ${usd(k.l)} · F ${usd(k.c)} · ${fmtPct(pct(k.c, k.o))}`;
+}
+svg.addEventListener('pointermove', hover);
+svg.addEventListener('pointerdown', hover);
+
+const WMO = {0:'Céu limpo',1:'Poucas nuvens',2:'Parcialmente nublado',3:'Nublado',45:'Neblina',48:'Neblina',51:'Garoa fraca',53:'Garoa',55:'Garoa forte',61:'Chuva fraca',63:'Chuva',65:'Chuva forte',80:'Pancadas fracas',81:'Pancadas de chuva',82:'Pancadas fortes',95:'Trovoadas',96:'Trovoadas com granizo',99:'Trovoadas com granizo'};
+
+async function loadWX() {
+  try {
+    const d = await getJSON('https://api.open-meteo.com/v1/forecast?latitude=-23.5505&longitude=-46.6333&current=temperature_2m,weather_code,precipitation&hourly=precipitation_probability,precipitation&timezone=America%2FSao_Paulo&forecast_days=2');
+    const now = d.current.time.slice(0, 13); // "YYYY-MM-DDTHH"
+    let i = d.hourly.time.findIndex(t => t.slice(0, 13) === now);
+    if (i < 0) i = 0;
+    const prob = d.hourly.precipitation_probability.slice(i, i + 12);
+    const mm = d.hourly.precipitation.slice(i, i + 12);
+    const hrs = d.hourly.time.slice(i, i + 12).map(t => t.slice(11, 13) + 'h');
+    $('pNow').textContent = (prob[0] ?? 0) + '%';
+    $('tNow').textContent = Math.round(d.current.temperature_2m) + ' °C';
+    $('cond').textContent = WMO[d.current.weather_code] || 'Código ' + d.current.weather_code;
+    $('mm12').textContent = mm.reduce((a, b) => a + (b || 0), 0).toFixed(1) + ' mm';
+    $('bars').innerHTML = prob.map(p => `<div class="bar" title="${p}%"><s>${p}</s><i style="height:${Math.max(2, p)}%"></i></div>`).join('');
+    $('hours').innerHTML = hrs.map(h => `<span>${h}</span>`).join('');
+    $('wxTime').textContent = 'atualizado ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit', timeZone: TZ});
+    $('wxErr').textContent = '';
+  } catch (e) {
+    $('wxErr').textContent = 'Não consegui buscar a previsão (' + e.message + ').';
+  }
+}
+
+$('refresh').addEventListener('click', () => { loadBTC(); loadWX(); });
+loadBTC(); loadWX();
+setInterval(loadBTC, 20000);
+setInterval(loadWX, 15 * 60000);
+}
+</script>
+</body>
+</html>
