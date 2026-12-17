@@ -1,0 +1,8 @@
+# Checker output, not source
+.rounds.json
+*.svg
+index.html
+preview.json
+kept/
+replies.json
+start.js
